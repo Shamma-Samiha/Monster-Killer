@@ -11,23 +11,37 @@ const LOG_EVENT_MONSTER_ATTACK = 'MONSTER_ATTACK';
 const LOG_EVENT_PLAYER_HEAL = 'PLAYER_HEAL';
 const LOG_EVENT_GAME_OVER = 'GAME_OVER';
 
-const enteredValue = prompt('Maximum life for you and the monster.', '100'); // this line prompts the user to enter a maximum life value for both the player and the monster, with a default value of 100
-
-let chosenMaxLife = parseInt(enteredValue);
 let battleLog = [];
 let lastLoggedEntry;
 
-if (isNaN(chosenMaxLife) || chosenMaxLife <= 0) {
+function getMaxLifeValues() {
+  const enteredValue = prompt('Maximum life for you and the monster.', '100');
+
+  const parsedValue = parseInt(enteredValue);
+  if (isNaN(parsedValue) || parsedValue <= 0) {
+    throw { message: 'Invalid user input, not a number!' };
+  }
+  return parsedValue;
+}
+
+let chosenMaxLife;
+
+try {
+  chosenMaxLife = getMaxLifeValues();
+} catch (error) {
+  console.log(error);
   chosenMaxLife = 100;
+  alert('You entered something wrong, default value of 100 was used.');
+  // throw error;
 }
 
 let currentMonsterHealth = chosenMaxLife;
 let currentPlayerHealth = chosenMaxLife;
 let hasBonusLife = true;
 
-adjustHealthBars(chosenMaxLife); // this function is called to set the initial health bars for the player and monster
+adjustHealthBars(chosenMaxLife);
 
-function writeToLog(ev, val, monsterHealth, playerHealth) { // this function is called to log the events of the game, it takes in the event type, value, monster health and player health as parameters
+function writeToLog(ev, val, monsterHealth, playerHealth) {
   let logEntry = {
     event: ev,
     value: val,
@@ -113,13 +127,13 @@ function writeToLog(ev, val, monsterHealth, playerHealth) { // this function is 
   battleLog.push(logEntry);
 }
 
-function reset() { // this function is called to reset the game state after a game over condition is met
+function reset() {
   currentMonsterHealth = chosenMaxLife;
   currentPlayerHealth = chosenMaxLife;
   resetGame(chosenMaxLife);
 }
 
-function endRound() { // this function is called at the end of each round to check for game over conditions and log the result
+function endRound() {
   const initialPlayerHealth = currentPlayerHealth;
   const playerDamage = dealPlayerDamage(MONSTER_ATTACK_VALUE);
   currentPlayerHealth -= playerDamage;
@@ -137,8 +151,7 @@ function endRound() { // this function is called at the end of each round to che
     setPlayerHealth(initialPlayerHealth);
     alert('You would be dead but the bonus life saved you!');
   }
-  
-  // Check for game over conditions and log the result
+
   if (currentMonsterHealth <= 0 && currentPlayerHealth > 0) {
     alert('You won!');
     writeToLog(
@@ -170,8 +183,8 @@ function endRound() { // this function is called at the end of each round to che
   }
 }
 
-function attackMonster(mode) { // this function is used to attack the monster, it takes a mode parameter which can be either MODE_ATTACK or MODE_STRONG_ATTACK
-  const maxDamage = mode === MODE_ATTACK ? ATTACK_VALUE : STRONG_ATTACK_VALUE; // here we use a ternary operator to set the max damage based on the mode parameter
+function attackMonster(mode) {
+  const maxDamage = mode === MODE_ATTACK ? ATTACK_VALUE : STRONG_ATTACK_VALUE;
   const logEvent =
     mode === MODE_ATTACK
       ? LOG_EVENT_PLAYER_ATTACK
@@ -189,24 +202,24 @@ function attackMonster(mode) { // this function is used to attack the monster, i
   endRound();
 }
 
-function attackHandler() { // this function is a handler for the attack button click event
+function attackHandler() {
   attackMonster(MODE_ATTACK);
 }
 
-function strongAttackHandler() { // this function is a handler for the strong attack button click event
+function strongAttackHandler() {
   attackMonster(MODE_STRONG_ATTACK);
 }
 
-function healPlayerHandler() {  // this function is a handler for the heal button click event
+function healPlayerHandler() {
   let healValue;
-  if (currentPlayerHealth >= chosenMaxLife - HEAL_VALUE) { // here we check if the current player health is greater than or equal to the chosen max life minus the heal value, if so we set the heal value to the difference between the chosen max life and the current player health, otherwise we set it to the heal value constant
+  if (currentPlayerHealth >= chosenMaxLife - HEAL_VALUE) {
     alert("You can't heal to more than your max initial health.");
     healValue = chosenMaxLife - currentPlayerHealth;
   } else {
     healValue = HEAL_VALUE;
   }
   increasePlayerHealth(healValue);
-  currentPlayerHealth += healValue; // here we increase the current player health by the heal value
+  currentPlayerHealth += healValue;
   writeToLog(
     LOG_EVENT_PLAYER_HEAL,
     healValue,
@@ -216,22 +229,22 @@ function healPlayerHandler() {  // this function is a handler for the heal butto
   endRound();
 }
 
-function printLogHandler() { // this function is a handler for the log button click event
-  for (let i = 0; i < 3; i++) { // this loop will run 3 times and print the value of i to the console
+function printLogHandler() {
+  for (let i = 0; i < 3; i++) {
     console.log('------------');
   }
   let j = 0;
-  outerWhile: do {   // labelled loop used to break out of nested loops
-    console.log('Outer', j);
-    innerFor: for (let k = 0; k < 5; k++) {
-      if (k === 3) {
-        // break outerWhile;
-        continue outerWhile; // dangerous! => Infinite loop!
-      }
-      console.log('Inner', k);
-    }
-    j++;
-  } while (j < 3);
+  // outerWhile: do {
+  //   console.log('Outer', j);
+  //   innerFor: for (let k = 0; k < 5; k++) {
+  //     if (k === 3) {
+  //       // break outerWhile;
+  //       // continue outerWhile; // dangerous! => Infinite loop!
+  //     }
+  //     console.log('Inner', k);
+  //   }
+  //   j++;
+  // } while (j < 3);
   // for (let i = 10; i > 0;) {
   //   i--;
   //   console.log(i);
@@ -240,7 +253,7 @@ function printLogHandler() { // this function is a handler for the log button cl
   //   console.log(battleLog[i]);
   // }
   let i = 0;
-  for (const logEntry of battleLog) { // for of loop to iterate over the battleLog array to print the log entries to the console, but only if the last logged entry is less than the current index , aro ki ki jani
+  for (const logEntry of battleLog) {
     if ((!lastLoggedEntry && lastLoggedEntry !== 0) || lastLoggedEntry < i) {
       console.log(`#${i}`);
       for (const key in logEntry) {
